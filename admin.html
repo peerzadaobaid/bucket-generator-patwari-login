@@ -212,8 +212,9 @@ footer{font-size:13px;color:var(--ink-3);text-align:center;padding:10px 0 30px}
       <div id="vlist"></div>
     </div>
     <div class="card" id="hidcard">
-      <h2>Hidden – not yet on the portal <small id="hcount"></small></h2>
-      <p class="muted" style="margin:0 0 10px">These villages are not on the landing page and are not counted in any total or analysis. Open a page to check it, then press <b>Show on portal</b>. <b>Delete</b> is only possible here, for hidden villages.</p>
+      <h2>Earlier villages <small id="hcount"></small></h2>
+      <p class="muted" style="margin:0 0 10px">Villages brought in from the earlier Farmer ID list. <b>Hidden</b>: not on the landing page, not in Registered villages and not counted in any total or analysis – its page still opens for checking. <b>Shown</b>: counted everywhere like any other village. <b>Delete</b> works only while a village is hidden.</p>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><span id="hsum" class="muted"></span><button class="btn sec sm" id="hdelall" type="button" hidden>Delete all hidden villages</button></div>
       <div id="hlist"></div>
       <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Import earlier villages (they come in hidden)</summary>
         <div style="margin-top:10px"><input class="in" type="file" id="imp-xl" accept=".xlsx">
@@ -680,34 +681,45 @@ function renderVillageList(){
       <td class="l"><b>${esc(v.village)}</b></td><td class="l"><a href="${slug(v.village)}.html" target="_blank" rel="noopener">${slug(v.village)}.html</a></td>
       <td class="l muted">${v.total?`${fmt(v.submitted)} of ${fmt(v.total)}`:'buckets not loaded'}</td>
       <td class="l">${v.active?'<span class="g">Open</span>':'<span class="n">Closed</span>'}</td>
-      <td class="l"><button class="btn sec sm" data-act="edit">Edit</button> <button class="btn sec sm" data-act="toggle">${v.active?'Close':'Open'}</button> <button class="btn sec sm" data-hide="1" title="Take it off the portal and out of every total (reversible)">Hide</button></td></tr>`).join('')}</tbody></table></div></div>`).join(''):'<p class="muted">No villages yet.</p>';
+      <td class="l"><button class="btn sec sm" data-act="edit">Edit</button> <button class="btn sec sm" data-act="toggle">${v.active?'Close':'Open'}</button></td></tr>`).join('')}</tbody></table></div></div>`).join(''):'<p class="muted">No villages yet.</p>';
 }
 /* HIDDEN_VILLAGES: the earlier Farmer ID list – brought in hidden, shown on the portal when satisfactory */
 function renderHidden(){
-  const H=(D&&D.hidden_villages)||[];
+  const H=(D&&(D.earlier_villages||(D.hidden_villages||[]).map(v=>({...v,hidden:true}))))||[], nh=H.filter(v=>v.hidden).length;
   $('#hcount').textContent=H.length?`${H.length}`:'';
-  $('#hlist').innerHTML=H.length?`<div class="tw"><table><thead><tr><th class="l">Village</th><th class="l">Tehsil</th><th class="l">Page on the website</th><th>Entries</th><th>Generated</th><th>Not generated</th><th class="l"></th></tr></thead><tbody>${
+  $('#hsum').textContent=H.length?`${H.length} earlier village${H.length===1?'':'s'} · ${H.length-nh} shown · ${nh} hidden`:'';
+  $('#hdelall').hidden=!nh; $('#hdelall').textContent=`Delete all ${nh} hidden village${nh===1?'':'s'}`;
+  $('#hlist').innerHTML=H.length?`<div class="tw"><table><thead><tr><th class="l">Village</th><th class="l">Tehsil</th><th class="l">Page on the website</th><th>Entries</th><th>Generated</th><th>Not generated</th><th class="l">Status</th><th class="l"></th></tr></thead><tbody>${
     H.slice().sort((a,b)=>a.tehsil.localeCompare(b.tehsil)||a.village.localeCompare(b.village)).map(v=>`<tr data-v="${esc(v.village)}" data-vt="${esc(v.tehsil)}">
       <td class="l"><b>${esc(v.village)}</b></td><td class="l">${esc(v.tehsil)}</td>
       <td class="l"><a href="${slug(v.village)}.html" target="_blank" rel="noopener">${slug(v.village)}.html</a></td>
       <td>${fmt(v.generated+v.not_generated)} of ${fmt(v.total)}</td><td>${fmt(v.generated)}</td><td>${fmt(v.not_generated)}</td>
-      <td class="l"><button class="btn sm" data-hact="show">Show on portal</button> <button class="btn sec sm" data-hact="del">Delete</button></td></tr>`).join('')}</tbody></table></div>`
-    :'<p class="muted">No hidden villages.</p>';
+      <td class="l">${v.hidden?'<span class="n">Hidden</span>':'<span class="g">Shown</span>'}</td>
+      <td class="l">${v.hidden?'<button class="btn sm" data-hact="show">Show on portal</button> <button class="btn sec sm" data-hact="del">Delete</button>':'<button class="btn sec sm" data-hact="hide">Hide</button>'}</td></tr>`).join('')}</tbody></table></div>`
+    :'<p class="muted">No earlier villages yet.</p>';
 }
 $('#hlist').addEventListener('click',async e=>{
   const b=e.target.closest('[data-hact]'); if(!b) return;
   const tr=b.closest('tr'), village=tr.dataset.v, tehsil=tr.dataset.vt;
   if(b.dataset.hact==='show'&&!confirm(`Show ${village} (${tehsil}) on the portal? It will be counted in every total from now on.`)) return;
+  if(b.dataset.hact==='hide'&&!confirm(`Hide ${village} (${tehsil})? It leaves the landing page and every total until shown again.`)) return;
   if(b.dataset.hact==='del'&&!confirm(`Delete ${village} (${tehsil}) and all its entries from the Google Sheet? This cannot be undone.`)) return;
   b.disabled=true;
   try{ if(b.dataset.hact==='show'){ await api('adminSetHidden',{tehsil,village,hidden:false}); toast(`${village} is now on the portal`); }
+       else if(b.dataset.hact==='hide'){ await api('adminSetHidden',{tehsil,village,hidden:true}); toast(`${village} hidden`); }
        else{ await api('adminDeleteVillage',{tehsil,village}); toast(`${village} deleted`); }
        await refresh(); }catch(err){ toast(err.message); b.disabled=false; }
 });
-$('#vlist').addEventListener('click',async e=>{
-  const b=e.target.closest('[data-hide]'); if(!b) return;
-  const tr=b.closest('tr'); if(!confirm(`Hide ${tr.dataset.v}? It leaves the landing page and every total until shown again.`)) return;
-  b.disabled=true; try{ await api('adminSetHidden',{tehsil:tr.dataset.vt,village:tr.dataset.v,hidden:true}); toast('Hidden'); await refresh(); }catch(err){ toast(err.message); b.disabled=false; }
+$('#hdelall').addEventListener('click',async()=>{
+  const H=((D&&D.earlier_villages)||[]).filter(v=>v.hidden); if(!H.length) return;
+  const t=prompt(`This deletes all ${H.length} hidden villages and all their entries from the Google Sheet. Shown villages and every other village are not touched. It cannot be undone.\n\nType DELETE to go ahead.`);
+  if(String(t||'').trim()!=='DELETE'){ toast('Nothing deleted'); return; }
+  const btn=$('#hdelall'); btn.disabled=true; const bad=[];
+  for(const [i,v] of H.entries()){ btn.textContent=`Deleting ${i+1} of ${H.length}…`;
+    try{ await api('adminDeleteVillage',{tehsil:v.tehsil,village:v.village}); }catch(err){ bad.push(`${v.village}: ${err.message}`); } }
+  btn.disabled=false; toast(bad.length?`${H.length-bad.length} deleted, ${bad.length} not`:`${H.length} hidden villages deleted`);
+  if(bad.length) alert('Not deleted:\n'+bad.join('\n'));
+  await refresh();
 });
 let IMP=null;
 $('#imp-xl').addEventListener('change',async e=>{
