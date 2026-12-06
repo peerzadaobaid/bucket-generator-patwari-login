@@ -211,6 +211,18 @@ footer{font-size:13px;color:var(--ink-3);text-align:center;padding:10px 0 30px}
       <h2>Registered villages <small id="vcount"></small></h2>
       <div id="vlist"></div>
     </div>
+    <div class="card" id="hidcard">
+      <h2>Hidden – not yet on the portal <small id="hcount"></small></h2>
+      <p class="muted" style="margin:0 0 10px">These villages are not on the landing page and are not counted in any total or analysis. Open a page to check it, then press <b>Show on portal</b>. <b>Delete</b> is only possible here, for hidden villages.</p>
+      <div id="hlist"></div>
+      <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Import earlier villages (they come in hidden)</summary>
+        <div style="margin-top:10px"><input class="in" type="file" id="imp-xl" accept=".xlsx">
+        <div class="muted" style="font-size:13px;margin-top:4px">Choose the import Excel (earlier_villages_import.xlsx). A village whose name is already registered is skipped – nothing already on the portal is changed.</div>
+        <div id="impprev" style="margin-top:10px"></div>
+        <button class="btn" id="impgo" type="button" hidden>Import</button>
+        <div id="impmsg" style="margin-top:8px"></div></div>
+      </details>
+    </div>
   </section>
 
   <!-- ============ ANALYSIS ============ -->
@@ -661,15 +673,70 @@ $('#vcsort').addEventListener('change',renderConclusions);
 /* ---------------- villages ---------------- */
 function genPass(){const a='abcdefghjkmnpqrstuvwxyz23456789'; let s=''; crypto.getRandomValues(new Uint32Array(10)).forEach(x=>s+=a[x%a.length]); return s;}
 function renderVillageList(){
-  if(!D) return;
+  if(!D) return; renderHidden();
   $('#vcount').textContent=`${D.villages.length}`;
   const by=D.tehsils.map(t=>[t,D.villages.filter(v=>v.tehsil===t).sort((a,b)=>a.village.localeCompare(b.village))]).filter(x=>x[1].length);
   $('#vlist').innerHTML=by.length?by.map(([t,list])=>`<div class="tgroup"><h3>${esc(t)} (${list.length})</h3><div class="tw"><table><thead><tr><th class="l">Village</th><th class="l">Page on the website</th><th class="l">Entries</th><th class="l">Status</th><th class="l"></th></tr></thead><tbody>${list.map(v=>`<tr data-v="${esc(v.village)}" data-vt="${esc(v.tehsil)}">
       <td class="l"><b>${esc(v.village)}</b></td><td class="l"><a href="${slug(v.village)}.html" target="_blank" rel="noopener">${slug(v.village)}.html</a></td>
       <td class="l muted">${v.total?`${fmt(v.submitted)} of ${fmt(v.total)}`:'buckets not loaded'}</td>
       <td class="l">${v.active?'<span class="g">Open</span>':'<span class="n">Closed</span>'}</td>
-      <td class="l"><button class="btn sec sm" data-act="edit">Edit</button> <button class="btn sec sm" data-act="toggle">${v.active?'Close':'Open'}</button></td></tr>`).join('')}</tbody></table></div></div>`).join(''):'<p class="muted">No villages yet.</p>';
+      <td class="l"><button class="btn sec sm" data-act="edit">Edit</button> <button class="btn sec sm" data-act="toggle">${v.active?'Close':'Open'}</button> <button class="btn sec sm" data-hide="1" title="Take it off the portal and out of every total (reversible)">Hide</button></td></tr>`).join('')}</tbody></table></div></div>`).join(''):'<p class="muted">No villages yet.</p>';
 }
+/* HIDDEN_VILLAGES: the earlier Farmer ID list – brought in hidden, shown on the portal when satisfactory */
+function renderHidden(){
+  const H=(D&&D.hidden_villages)||[];
+  $('#hcount').textContent=H.length?`${H.length}`:'';
+  $('#hlist').innerHTML=H.length?`<div class="tw"><table><thead><tr><th class="l">Village</th><th class="l">Tehsil</th><th class="l">Page on the website</th><th>Entries</th><th>Generated</th><th>Not generated</th><th class="l"></th></tr></thead><tbody>${
+    H.slice().sort((a,b)=>a.tehsil.localeCompare(b.tehsil)||a.village.localeCompare(b.village)).map(v=>`<tr data-v="${esc(v.village)}" data-vt="${esc(v.tehsil)}">
+      <td class="l"><b>${esc(v.village)}</b></td><td class="l">${esc(v.tehsil)}</td>
+      <td class="l"><a href="${slug(v.village)}.html" target="_blank" rel="noopener">${slug(v.village)}.html</a></td>
+      <td>${fmt(v.generated+v.not_generated)} of ${fmt(v.total)}</td><td>${fmt(v.generated)}</td><td>${fmt(v.not_generated)}</td>
+      <td class="l"><button class="btn sm" data-hact="show">Show on portal</button> <button class="btn sec sm" data-hact="del">Delete</button></td></tr>`).join('')}</tbody></table></div>`
+    :'<p class="muted">No hidden villages.</p>';
+}
+$('#hlist').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-hact]'); if(!b) return;
+  const tr=b.closest('tr'), village=tr.dataset.v, tehsil=tr.dataset.vt;
+  if(b.dataset.hact==='show'&&!confirm(`Show ${village} (${tehsil}) on the portal? It will be counted in every total from now on.`)) return;
+  if(b.dataset.hact==='del'&&!confirm(`Delete ${village} (${tehsil}) and all its entries from the Google Sheet? This cannot be undone.`)) return;
+  b.disabled=true;
+  try{ if(b.dataset.hact==='show'){ await api('adminSetHidden',{tehsil,village,hidden:false}); toast(`${village} is now on the portal`); }
+       else{ await api('adminDeleteVillage',{tehsil,village}); toast(`${village} deleted`); }
+       await refresh(); }catch(err){ toast(err.message); b.disabled=false; }
+});
+$('#vlist').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-hide]'); if(!b) return;
+  const tr=b.closest('tr'); if(!confirm(`Hide ${tr.dataset.v}? It leaves the landing page and every total until shown again.`)) return;
+  b.disabled=true; try{ await api('adminSetHidden',{tehsil:tr.dataset.vt,village:tr.dataset.v,hidden:true}); toast('Hidden'); await refresh(); }catch(err){ toast(err.message); b.disabled=false; }
+});
+let IMP=null;
+$('#imp-xl').addEventListener('change',async e=>{
+  const f=e.target.files[0]; IMP=null; $('#impgo').hidden=true; $('#impmsg').innerHTML=''; if(!f){ $('#impprev').innerHTML=''; return; }
+  try{
+    if(typeof XLSX==='undefined') throw new Error('The Excel reader could not load. Check the internet connection and reload.');
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+    if(!wb.Sheets['Villages']) throw new Error('This is not the import Excel: it has no "Villages" sheet.');
+    const list=XLSX.utils.sheet_to_json(wb.Sheets['Villages'],{defval:''});
+    const known=new Set(D.villages.concat(D.hidden_villages||[]).map(v=>(v.tehsil+'|'+v.village).toLowerCase()));
+    IMP=list.map(r=>({tehsil:String(r.Tehsil).trim(),village:String(r.Village).trim(),username:String(r.Username).trim(),password:String(r.Password).trim(),sheet:String(r.Sheet).trim(),n:+r.Entries||0}))
+      .filter(r=>r.village&&r.tehsil).map(r=>({...r,skip:known.has((r.tehsil+'|'+r.village).toLowerCase())}));
+    IMP.wb=wb;
+    $('#impprev').innerHTML=`<div class="tw"><table><thead><tr><th class="l">Village</th><th class="l">Tehsil</th><th>Entries</th><th class="l"></th></tr></thead><tbody>${IMP.map(r=>`<tr><td class="l"><b>${esc(r.village)}</b></td><td class="l">${esc(r.tehsil)}</td><td>${fmt(r.n)}</td><td class="l">${r.skip?'<span class="n">already registered – skipped</span>':'<span class="g">will be imported, hidden</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+    const todo=IMP.filter(r=>!r.skip).length;
+    $('#impgo').hidden=!todo; $('#impgo').textContent=`Import ${todo} village${todo===1?'':'s'} (hidden)`;
+  }catch(err){ $('#impprev').innerHTML=`<div class="msg err">${esc(err.message)}</div>`; }
+});
+$('#impgo').addEventListener('click',async()=>{
+  if(!IMP) return; const todo=IMP.filter(r=>!r.skip); $('#impgo').disabled=true; let ok=0; const bad=[];
+  for(const [i,r] of todo.entries()){
+    $('#impmsg').innerHTML=`<div class="msg">Importing ${esc(r.village)} (${i+1} of ${todo.length})…</div>`;
+    try{ const aoa=XLSX.utils.sheet_to_json(IMP.wb.Sheets[r.sheet],{header:1,raw:true,defval:''});
+      await api('adminImportVillage',{tehsil:r.tehsil,village:r.village,username:r.username,password:r.password,header:aoa[0],rows:aoa.slice(1)}); ok++; }
+    catch(err){ bad.push(`${r.village}: ${err.message}`); }
+  }
+  $('#impmsg').innerHTML=`<div class="msg ${bad.length?'warn':'ok'}">${ok} village${ok===1?'':'s'} imported, hidden.${bad.length?' Not imported: '+bad.map(esc).join('; '):''}</div>`;
+  $('#impgo').disabled=false; $('#impgo').hidden=true; $('#imp-xl').value=''; IMP=null; $('#impprev').innerHTML=''; await refresh();
+});
 let XL=null;
 const XLHINT='Choosing it fills in the details below and loads every bucket into the Google Sheet.';
 $('#f-xl').addEventListener('change',async e=>{
