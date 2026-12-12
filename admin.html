@@ -166,6 +166,7 @@ footer{font-size:13px;color:var(--ink-3);text-align:center;padding:10px 0 30px}
     <button class="tab" role="tab" data-tab="ana" aria-selected="false">Analysis</button>
     <button class="tab" role="tab" data-tab="rsn" aria-selected="false">Reasons</button>
     <button class="tab" role="tab" data-tab="clm" aria-selected="false">AgriStack status</button>
+    <button class="tab" role="tab" data-tab="unf" aria-selected="false">Unfreezing</button>
     <button class="tab" role="tab" data-tab="set" aria-selected="false">Settings</button>
   </div>
 
@@ -264,6 +265,24 @@ footer{font-size:13px;color:var(--ink-3);text-align:center;padding:10px 0 30px}
     <div class="card"><h2>Villages with a report <small id="ccount"></small></h2><div id="clist"></div><div id="markout"></div></div>
   </section>
 
+  <!-- ============ UNFREEZING ============ -->
+  <section class="panel" id="p-unf" hidden>
+    <p class="lead">Khasras each village has asked to be unfrozen, compiled tehsil-wise. Villages enter them on their own page (Request for unfreezing, edit PIN). Each entry is marked Unfreezed in the tehsil-wise view (<a href="unfreeze.html" target="_blank" rel="noopener">unfreeze.html</a>, PIN for unfreezing).</p>
+    <div class="card">
+      <h2>By tehsil <small id="ucount"></small></h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="btn sec sm" id="u-refresh" type="button">Refresh</button><button class="btn sm" id="u-dl" type="button">Download Excel (all tehsils)</button></div>
+      <div id="utab"></div>
+    </div>
+    <div class="card">
+      <h2>Villages <small id="uvcount"></small></h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <select class="in" id="u-teh" style="max-width:220px"><option value="">All tehsils</option></select>
+        <select class="in" id="u-f" style="max-width:220px"><option value="all">All villages</option><option value="req">With requests</option><option value="pend">Still to unfreeze</option><option value="nil">Nil</option><option value="non">Not responded</option></select>
+      </div>
+      <div id="uvil"></div>
+    </div>
+  </section>
+
   <!-- ============ SETTINGS ============ -->
   <section class="panel" id="p-set" hidden>
     <div class="card">
@@ -274,6 +293,15 @@ footer{font-size:13px;color:var(--ink-3);text-align:center;padding:10px 0 30px}
         <div><button class="btn" type="submit">Change PIN</button></div>
       </form>
       <div id="pinmsg"></div>
+    </div>
+    <div class="card">
+      <h2>PIN for marking Unfreezed</h2>
+      <p style="margin:0 0 8px;color:var(--ink-2)">Asked in the tehsil-wise view (unfreeze.html) when someone marks a request Unfreezed. Current PIN: <code id="curupin">…</code></p>
+      <form class="form" id="upinform" autocomplete="off">
+        <div><label for="newupin">New PIN (4–8 digits)</label><input class="in" id="newupin" inputmode="numeric" pattern="\d{4,8}" required></div>
+        <div><button class="btn" type="submit">Change PIN</button></div>
+      </form>
+      <div id="upinmsg"></div>
     </div>
     <div class="card">
       <h2>Change admin password</h2>
@@ -840,12 +868,71 @@ $('#pform').addEventListener('submit',async e=>{
   catch(err){ $('#pmsg').innerHTML=`<div class="msg err">${esc(err.message)}</div>`; }
 });
 
+/* ---------------- UNFREEZE: requests for unfreezing ---------------- */
+let U=null;
+const unum=(a,b)=>(parseFloat(a)||0)-(parseFloat(b)||0)||String(a).localeCompare(String(b));
+const udt=s=>{ const d=new Date(s); return isNaN(d)?'':d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}); };
+function uVillages(){
+  return U.villages.map(v=>{ const k=(v.tehsil+'|'+v.village).toLowerCase(), its=U.items.filter(r=>(r.tehsil+'|'+r.village).toLowerCase()===k);
+    const req=its.filter(r=>r.kind==='Request').sort((a,b)=>unum(a.khewat,b.khewat)||unum(a.khata,b.khata)||unum(a.khasra,b.khasra));
+    return {...v,req,nil:its.find(r=>r.kind==='Nil'),state:req.length?'req':its.some(r=>r.kind==='Nil')?'nil':'non'}; })
+    .sort((a,b)=>a.tehsil.localeCompare(b.tehsil)||a.village.localeCompare(b.village));
+}
+async function loadUnf(){
+  $('#utab').innerHTML='<p class="muted">Loading…</p>';
+  try{ U=await api('unfTehsil',{tehsil:'all'}); }catch(e){ $('#utab').innerHTML=`<div class="msg err">${esc(e.message)}</div>`; return; }
+  const keep=$('#u-teh').value; $('#u-teh').innerHTML='<option value="">All tehsils</option>'+[...new Set(U.villages.map(v=>v.tehsil))].sort().map(t=>`<option>${esc(t)}</option>`).join(''); $('#u-teh').value=keep;
+  drawUnf();
+}
+function drawUnf(){
+  if(!U) return; const V=uVillages(), T=[...new Set(V.map(v=>v.tehsil))].sort();
+  const row=(name,vs)=>{ const all=vs.flatMap(v=>v.req), u=all.filter(r=>r.status==='Unfreezed').length;
+    return `<tr><td class="l"><b>${esc(name)}</b></td><td>${vs.length}</td><td>${vs.filter(v=>v.state==='req').length}</td><td>${vs.filter(v=>v.state==='nil').length}</td><td>${vs.filter(v=>v.state==='non').length}</td><td>${all.length}</td><td>${u}</td><td>${all.length-u}</td></tr>`; };
+  $('#ucount').textContent=`${V.flatMap(v=>v.req).length} khasras`;
+  $('#utab').innerHTML=`<div class="tw"><table><thead><tr><th class="l">Tehsil</th><th>Villages</th><th>With requests</th><th>Nil</th><th>Not responded</th><th>Khasras</th><th>Unfreezed</th><th>Still to unfreeze</th></tr></thead><tbody>${
+    T.map(t=>row(t,V.filter(v=>v.tehsil===t))).join('')}${row('District',V).replace('<tr>','<tr style="font-weight:600;background:var(--line-2)">')}</tbody></table></div>`;
+  const tf=$('#u-teh').value, f=$('#u-f').value;
+  const list=V.filter(v=>(!tf||v.tehsil===tf)&&(f==='all'||(f==='pend'?v.req.some(r=>r.status!=='Unfreezed'):v.state===f)));
+  $('#uvcount').textContent=`${list.length}`;
+  $('#uvil').innerHTML=list.length?list.map(v=>{ const u=v.req.filter(r=>r.status==='Unfreezed').length;
+    return `<details class="card" style="margin:8px 0;padding:10px 14px"${v.req.length&&tf?' open':''}><summary style="cursor:pointer"><b>${esc(v.village)}</b> <span class="muted">${esc(v.tehsil)}</span> · ${
+      v.state==='req'?`<span class="n">${v.req.length} requested, ${u} unfreezed</span>`:v.state==='nil'?`<span class="g">Nil (${udt(v.nil.at)}, ${esc(v.nil.by)})</span>`:'<span class="muted">Not responded</span>'}</summary>${
+      v.req.length?`<div class="tw"><table><thead><tr><th class="l">Khewat</th><th class="l">Khata</th><th class="l">Khasra</th><th class="l">Owner</th><th class="l">Submitted</th><th class="l">Status</th><th></th></tr></thead><tbody>${
+        v.req.map(r=>`<tr${r.status==='Unfreezed'?' style="background:#e8f3ec;color:#4d6b58"':''}><td class="l">${esc(r.khewat||'–')}</td><td class="l">${esc(r.khata||'–')}</td><td class="l"><b>${esc(r.khasra)}</b></td><td class="l">${esc(r.owner)}</td>
+          <td class="l">${udt(r.at)} · ${esc(r.by)}</td><td class="l">${r.status==='Unfreezed'?`✓ Unfreezed ${udt(r.unf_at)}${r.unf_by&&r.unf_by!=='Public'?' · '+esc(r.unf_by):''}`:'Submitted'}</td>
+          <td class="l">${r.status==='Unfreezed'?`<button class="btn sec sm" data-uundo="${esc(r.id)}" type="button">Undo</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}</details>`; }).join('')
+    :'<p class="muted">No villages for this choice.</p>';
+}
+$('#u-teh').addEventListener('change',drawUnf); $('#u-f').addEventListener('change',drawUnf); $('#u-refresh').addEventListener('click',loadUnf);
+$('#uvil').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-uundo]'); if(!b) return; if(!confirm('Undo Unfreezed for this entry? It goes back to Submitted.')) return;
+  b.disabled=true; try{ await api('adminUnfUndo',{id:b.dataset.uundo}); toast('Back to Submitted'); await loadUnf(); }catch(err){ toast(err.message); b.disabled=false; }
+});
+$('#u-dl').addEventListener('click',()=>{
+  if(!U){ toast('Loading – try again in a moment'); return; } if(typeof XLSX==='undefined'){ toast('The Excel maker could not load'); return; }
+  const V=uVillages(), wb=XLSX.utils.book_new(), T=[...new Set(V.map(v=>v.tehsil))].sort();
+  const sum=[['Tehsil','Village','Response','Khasras requested','Unfreezed','Still to unfreeze']];
+  V.forEach(v=>{ const u=v.req.filter(r=>r.status==='Unfreezed').length; sum.push([v.tehsil,v.village,v.state==='req'?'Requested':v.state==='nil'?'Nil':'Not responded',v.req.length,u,v.req.length-u]); });
+  const ws=XLSX.utils.aoa_to_sheet(sum); ws['!cols']=[{wch:14},{wch:26},{wch:15},{wch:18},{wch:11},{wch:17}]; XLSX.utils.book_append_sheet(wb,ws,'Summary');
+  T.forEach(t=>{ const a=[['S.No.','Village','Khewat','Khata','Khasra','Owner','Submitted by','Submitted on','Status','Unfreezed on']]; let n=0;
+    V.filter(v=>v.tehsil===t).forEach(v=>{ if(v.state==='nil') a.push([++n,v.village,'','','Nil','','','',udt(v.nil.at),'']);
+      v.req.forEach(r=>a.push([++n,v.village,r.khewat,r.khata,r.khasra,r.owner,r.by,udt(r.at),r.status,r.status==='Unfreezed'?udt(r.unf_at):''])); });
+    const s2=XLSX.utils.aoa_to_sheet(a); s2['!cols']=[{wch:6},{wch:24},{wch:9},{wch:9},{wch:12},{wch:34},{wch:16},{wch:13},{wch:11},{wch:13}]; XLSX.utils.book_append_sheet(wb,s2,t.slice(0,31)); });
+  XLSX.writeFile(wb,`unfreeze_requests_all_tehsils_${new Date().toISOString().slice(0,10)}.xlsx`);
+});
+async function loadUPin(){ try{ const j=await api('adminGetUnfPin'); $('#curupin').textContent=j.pin; }catch(e){ $('#curupin').textContent='–'; } }
+$('#upinform').addEventListener('submit',async e=>{
+  e.preventDefault(); $('#upinmsg').innerHTML='';
+  try{ const j=await api('adminSetUnfPin',{new_pin:$('#newupin').value.trim()}); $('#curupin').textContent=j.pin; $('#upinform').reset(); $('#upinmsg').innerHTML=`<div class="msg ok">PIN for marking Unfreezed changed to <code>${esc(j.pin)}</code>.</div>`; }
+  catch(err){ $('#upinmsg').innerHTML=`<div class="msg err">${esc(err.message)}</div>`; }
+});
 /* ---------------- tabs & boot ---------------- */
 document.querySelector('.tabs').addEventListener('click',e=>{
   const t=e.target.closest('.tab'); if(!t) return;
   document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===t));
-  ['dash','vill','ana','rsn','clm','set'].forEach(k=>$('#p-'+k).hidden=k!==t.dataset.tab);
-  if(t.dataset.tab==='set') loadPin();
+  ['dash','vill','ana','rsn','clm','unf','set'].forEach(k=>$('#p-'+k).hidden=k!==t.dataset.tab);
+  if(t.dataset.tab==='set'){ loadPin(); loadUPin(); }
+  if(t.dataset.tab==='unf') loadUnf();
 });
 if(!APPS_SCRIPT_URL){ document.body.insertAdjacentHTML('afterbegin','<div class="msg err" style="margin:12px">The portal link is not set in this file. Run admin.html through the portal page updater.</div>'); }
 else if(S&&S.token) refresh(); else showLogin();
