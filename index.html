@@ -109,7 +109,7 @@ footer{font-size:13px;color:var(--ink-3);padding-top:22px;text-align:center}
   <header>
     <div><h1>Farmer ID by Bucket – Tracking</h1>
     <p class="sub">District <span id="dist">Bandipora</span> · Farmer ID generation against AgriStack land buckets, village by village.</p></div>
-    <a class="adminlink" href="admin.html">Admin login</a>
+    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><a class="adminlink" href="unfreeze.html">Requests for unfreezing</a><a class="adminlink" href="admin.html">Admin login</a></div>
   </header>
 
   <section class="strip" id="district"><div class="msg">Loading…</div></section>
@@ -148,14 +148,28 @@ function roll(list){
 const bar=(s,cls='')=>`<span class="bar ${cls}" role="img" aria-label="${s.psub}% submitted: ${s.generated} generated, ${s.not_generated} not generated, ${s.pending} not yet submitted"><i style="width:${s.total?s.generated*100/s.total:0}%;background:var(--field)"></i><i style="width:${s.total?s.not_generated*100/s.total:0}%;background:var(--amber)"></i></span>`;
 const counts=s=>`<span class="cnt"><span class="g"><b>${fmt(s.generated)}</b> generated</span><span class="a"><b>${fmt(s.not_generated)}</b> not generated</span><span><b>${fmt(s.pending)}</b> not yet submitted</span><span class="i"><b>${fmt(s.farmer_ids)}</b> Farmer IDs</span></span>`;
 
+/* One call to the Google Sheet. When Google is busy it answers with an error page instead of data
+   ("Unexpected token '<'"). The call is then tried again by itself a few times before anything is shown. */
+async function sheetCall(url,payload,tries=4){
+  let said='', net=false;
+  for(let i=0;i<tries;i++){
+    try{
+      const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+      const text=await r.text(); net=false;
+      try{ const j=JSON.parse(text); if(!(j&&j.busy)) return j; said=''; }
+      catch(_){ said=text.replace(/<(script|style)[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim().slice(0,90); }
+    }catch(e){ net=true; }
+    if(i<tries-1) await new Promise(res=>setTimeout(res,[1500,3500,7000][i]+Math.random()*1200));
+  }
+  const e=new Error(net?'no connection to the Google Sheet':'the Google Sheet is busy'+(said?' – Google said “'+said+'”':'')); e.busy=true; throw e;
+}
 async function load(){
   try{
     if(!APPS_SCRIPT_URL||APPS_SCRIPT_URL.startsWith('__')) throw new Error('The portal link is not set in this page. Put it in with the portal page updater.');
-    const r=await fetch(APPS_SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'publicSummary'})});
-    const j=await r.json(); if(!j.ok) throw new Error(j.error||'Could not load');
+    const j=await sheetCall(APPS_SCRIPT_URL,{action:'publicSummary'}); if(!j.ok) throw new Error(j.error||'Could not load');
     D=j; render();
   }catch(e){
-    const m=/Failed to fetch|NetworkError|Unexpected token/i.test(e.message)?'The portal link does not answer. Open check.html to see why.':e.message;
+    const m=e.busy?e.message[0].toUpperCase()+e.message.slice(1)+'. Please try again in a moment.':e.message;
     $('#district').innerHTML=`<div class="msg err">${esc(m)} <button class="linkbtn" id="rf">Try again</button></div>`;
   }
 }
