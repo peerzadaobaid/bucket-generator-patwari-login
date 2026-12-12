@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Requests for unfreezing – tehsil-wise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@600&display=swap" rel="stylesheet">
+<script>
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby5STKAh0QGza6oGW5hXqZZp2kzst_nxchZzSskZ7mOUk-TTVR6aH7Qw7VAjr3LFZ29Ag/exec";
+</script>
+<style>
+:root{--ink:#1c2a36;--ink-2:#4a5a67;--ink-3:#7c8a95;--paper:#f5f6f3;--card:#fff;--line:#dde2dc;--line-2:#eceee9;--slate:#43607a;--field:#2f6b4f;--field-bg:#e6f0ea;--brick:#a8432a;--amber:#8a5a00;--amber-bg:#fff4d6;--focus:#2a6fdb;--card-line:#c9d0d6}
+@media (prefers-color-scheme:dark){:root{--ink:#e6ebef;--ink-2:#b3bec7;--ink-3:#86939d;--paper:#141a1f;--card:#1c242b;--line:#2f3a43;--line-2:#252f37;--slate:#9ab8d3;--field:#7cc49b;--field-bg:#1d3127;--brick:#ef8f76;--amber:#f2c66b;--amber-bg:#33290f;--card-line:#3a4650}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+header{padding:26px 0 10px}
+h1{font:600 27px/1.15 "IBM Plex Serif",Georgia,serif;margin:0}
+.sub{color:var(--ink-2);margin:6px 0 0}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}
+.bar select,.bar input{border:1px solid var(--card-line);background:var(--card);border-radius:8px;padding:8px 10px}
+.bar input{min-width:220px;flex:1}
+.btn{border:1.5px solid var(--slate);background:var(--card);color:var(--slate);border-radius:8px;padding:7px 13px;font-weight:600;cursor:pointer}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:13.5px;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:6px 0 18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat b{display:block;font-size:24px;line-height:1.1}
+.stat span{font-size:13px;color:var(--ink-2)}
+.teh{margin:22px 0 8px;font:600 19px/1.2 "IBM Plex Serif",Georgia,serif}
+.vil{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:10px 0;overflow:hidden}
+.vh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;flex-wrap:wrap}
+.vh h3{margin:0;font-size:16px}
+.tag{font-size:12.5px;font-weight:600;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.tag.req{background:#e3eaf1;color:var(--slate)}.tag.nil{background:var(--field-bg);color:var(--field)}.tag.non{background:var(--amber-bg);color:var(--amber)}
+@media (prefers-color-scheme:dark){.tag.req{background:#22303d}}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-3);padding:6px 14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+td{padding:8px 14px;border-bottom:1px solid var(--line-2);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tr.done td{background:var(--field-bg);color:var(--ink-3)}
+tr.done td b{color:var(--ink-2)}
+.st{font-size:12.5px;font-weight:600;white-space:nowrap}.st.u{color:var(--field)}.st.s{color:var(--slate)}
+.ubtn{border:1.5px solid var(--field);background:var(--card);color:var(--field);border-radius:7px;padding:5px 12px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.ubtn:disabled{opacity:.5}
+.muted{color:var(--ink-3)}
+.msg{padding:10px 14px;border-radius:8px;background:var(--amber-bg);color:var(--amber);margin:10px 0}
+.login{position:fixed;inset:0;z-index:50;background:rgba(20,26,31,.45);display:flex;align-items:center;justify-content:center;padding:20px}
+.login[hidden]{display:none}
+.lbox{width:100%;max-width:340px;background:var(--card);border:1px solid var(--card-line);border-radius:14px;padding:24px}
+.lbox h2{margin:0 0 6px;font-size:20px}.lbox label{display:block;font-size:13px;color:var(--ink-2);margin:12px 0 4px}
+.lbox input{width:100%;border:1px solid var(--card-line);border-radius:8px;padding:9px 10px;background:var(--card)}
+.lbox .row{display:flex;gap:8px;margin-top:14px}
+.lerr{color:var(--brick);font-size:13.5px;min-height:1em;margin:8px 0 0}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}
+@media (max-width:640px){ td:nth-child(4),th:nth-child(4){display:none} td,th{padding-left:9px;padding-right:9px} }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>Requests for unfreezing</h1>
+  <p class="sub">Tehsil-wise list of the khasras each village has asked to be unfrozen. Mark each entry <b>Unfreezed</b> once the work on it is done (PIN needed).</p>
+</header>
+<main class="wrap">
+  <div class="bar">
+    <select id="teh" aria-label="Tehsil"><option value="">Choose tehsil…</option></select>
+    <input id="q" type="search" placeholder="Search village, khewat or khasra" aria-label="Search">
+    <button class="btn" id="dl" type="button">Download Excel</button>
+    <button class="btn" id="reload" type="button">Refresh</button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="stats" id="stats"></div>
+  <div id="out"><p class="muted">Choose a tehsil to see its requests.</p></div>
+</main>
+<div class="login" id="pinbox" hidden>
+  <form class="lbox" id="pform" autocomplete="off">
+    <h2>Enter PIN</h2>
+    <p class="muted" style="margin:0;font-size:14px">The PIN for marking entries Unfreezed.</p>
+    <label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" required>
+    <label for="nm">Your name (optional)</label><input id="nm" maxlength="40">
+    <div class="row"><button class="btn dark" id="pbtn" type="submit">Continue</button><button class="btn" id="pcancel" type="button">Cancel</button></div>
+    <p class="lerr" id="perr"></p>
+  </form>
+</div>
+<div id="toast" role="status"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=(a,b)=>(parseFloat(a)||0)-(parseFloat(b)||0)||String(a).localeCompare(String(b));
+const dt=s=>{ const d=new Date(s); return isNaN(d)?'':d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}); };
+function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),2000); }
+let PIN='', NAME='', D=null, F='all', pendingBtn=null;
+async function call(action,payload={}){
+  for(let i=0;i<4;i++){
+    try{ const r=await fetch(APPS_SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,...payload})});
+      const t=await r.text(); let j; try{ j=JSON.parse(t); }catch(e){ j=null; }
+      if(j&&!j.busy){ if(!j.ok){ const e=new Error(j.error||'Request failed'); e.pin=!!j.pin; throw e; } return j; } }
+    catch(e){ if(e.pin||(e.message&&!/fetch|network/i.test(e.message))) throw e; }
+    await new Promise(r=>setTimeout(r,[1500,3500,7000][i]||1000));
+  }
+  throw new Error('The Google Sheet is busy or not reachable – try again');
+}
+async function load(){
+  const t=$('#teh').value; if(!t){ D=null; draw(); return; }
+  $('#out').innerHTML='<p class="muted">Loading…</p>';
+  try{ D=await call('unfTehsil',{tehsil:t}); D.t=t; try{ localStorage.setItem('unfTeh',t); }catch(e){} }catch(e){ $('#out').innerHTML=`<div class="msg">${esc(e.message)}</div>`; return; }
+  draw();
+}
+function villagesOf(){
+  if(!D) return [];
+  return D.villages.map(v=>{ const k=(v.tehsil+'|'+v.village).toLowerCase(), its=D.items.filter(r=>(r.tehsil+'|'+r.village).toLowerCase()===k);
+    const req=its.filter(r=>r.kind==='Request').sort((a,b)=>num(a.khewat,b.khewat)||num(a.khata,b.khata)||num(a.khasra,b.khasra));
+    return {...v,req,nil:its.find(r=>r.kind==='Nil'),state:req.length?'req':its.some(r=>r.kind==='Nil')?'nil':'non'}; })
+    .sort((a,b)=>a.tehsil.localeCompare(b.tehsil)||a.village.localeCompare(b.village));
+}
+function draw(){
+  if(!D){ $('#stats').innerHTML=''; $('#chips').innerHTML=''; $('#out').innerHTML='<p class="muted">Choose a tehsil to see its requests.</p>'; return; }
+  const V=villagesOf(), all=V.flatMap(v=>v.req), un=all.filter(r=>r.status==='Unfreezed').length;
+  const c={req:V.filter(v=>v.state==='req').length,nil:V.filter(v=>v.state==='nil').length,non:V.filter(v=>v.state==='non').length};
+  $('#stats').innerHTML=[[all.length,'khasras requested'],[un,'unfreezed'],[all.length-un,'still to unfreeze'],[c.req,'villages with requests'],[c.nil,'villages Nil'],[c.non,'villages not responded']]
+    .map(([n,l])=>`<div class="stat"><b>${n.toLocaleString()}</b><span>${l}</span></div>`).join('');
+  $('#chips').innerHTML=[['all',`All villages ${V.length}`],['req',`With requests ${c.req}`],['pend','Still to unfreeze'],['nil',`Nil ${c.nil}`],['non',`Not responded ${c.non}`]]
+    .map(([k,l])=>`<button class="chip ${F===k?'on':''}" data-f="${k}" type="button">${l}</button>`).join('');
+  const q=$('#q').value.trim().toLowerCase();
+  let list=V.filter(v=>F==='all'||(F==='pend'?v.req.some(r=>r.status!=='Unfreezed'):v.state===F));
+  if(q) list=list.filter(v=>v.village.toLowerCase().includes(q)||v.req.some(r=>[r.khewat,r.khata,r.khasra,r.owner].some(x=>String(x).toLowerCase().includes(q))));
+  let html='', last='';
+  list.forEach(v=>{
+    if(v.tehsil!==last&&D.t==='all'){ html+=`<h2 class="teh">${esc(v.tehsil)}</h2>`; } last=v.tehsil;
+    const u=v.req.filter(r=>r.status==='Unfreezed').length;
+    const tag=v.state==='req'?`<span class="tag req">${v.req.length} requested · ${u} unfreezed</span>`:v.state==='nil'?`<span class="tag nil">Nil · ${dt(v.nil.at)}</span>`:`<span class="tag non">Not responded</span>`;
+    html+=`<section class="vil"><div class="vh"><h3>${esc(v.village)}${D.t==='all'?'':''}</h3>${tag}</div>${v.req.length?`<table><thead><tr><th>Khewat</th><th>Khata</th><th>Khasra</th><th>Owner</th><th>Submitted</th><th></th></tr></thead><tbody>${
+      v.req.map(r=>`<tr class="${r.status==='Unfreezed'?'done':''}"><td>${esc(r.khewat||'–')}</td><td>${esc(r.khata||'–')}</td><td><b>${esc(r.khasra)}</b></td><td>${esc(r.owner)}</td><td class="muted" style="white-space:nowrap">${dt(r.at)}</td>
+        <td style="text-align:right">${r.status==='Unfreezed'?`<span class="st u">✓ Unfreezed ${dt(r.unf_at)}</span>`:`<button class="ubtn" data-id="${esc(r.id)}" type="button">Unfreezed</button>`}</td></tr>`).join('')}</tbody></table>`:''}</section>`;
+  });
+  $('#out').innerHTML=html||'<p class="muted">Nothing to show for this choice.</p>';
+}
+$('#chips').addEventListener('click',e=>{ const b=e.target.closest('[data-f]'); if(!b) return; F=b.dataset.f; draw(); });
+$('#q').addEventListener('input',draw);
+$('#teh').addEventListener('change',load); $('#reload').addEventListener('click',load);
+$('#out').addEventListener('click',async e=>{
+  const b=e.target.closest('.ubtn'); if(!b) return;
+  if(!PIN){ pendingBtn=b.dataset.id; $('#perr').textContent=''; $('#pin').value=''; $('#pinbox').hidden=false; setTimeout(()=>$('#pin').focus(),50); return; }
+  mark(b.dataset.id);
+});
+async function mark(id){
+  const r=D.items.find(x=>x.id===id); if(!r) return;
+  if(!confirm(`Mark khasra ${r.khasra} (khewat ${r.khewat||'–'}, khata ${r.khata||'–'}) of ${r.village} as Unfreezed?`)) return;
+  const b=document.querySelector(`.ubtn[data-id="${CSS.escape(id)}"]`); if(b) b.disabled=true;
+  try{ const j=await call('unfMark',{id,pin:PIN,name:NAME}); Object.assign(r,j.item||{status:'Unfreezed',unf_at:new Date().toISOString()}); toast(`Khasra ${r.khasra} marked Unfreezed`); draw(); }
+  catch(err){ if(err.pin){ PIN=''; pendingBtn=id; $('#perr').textContent='Wrong PIN'; $('#pinbox').hidden=false; } else toast(err.message); if(b) b.disabled=false; }
+}
+$('#pform').addEventListener('submit',async e=>{
+  e.preventDefault(); const p=$('#pin').value.trim(); if(!p) return; $('#pbtn').disabled=true; $('#perr').textContent='';
+  try{ await call('unfCheckPin',{pin:p}); PIN=p; NAME=$('#nm').value.trim(); $('#pinbox').hidden=true; const id=pendingBtn; pendingBtn=null; if(id) mark(id); }
+  catch(err){ $('#perr').textContent=err.pin?'Wrong PIN':err.message; }
+  finally{ $('#pbtn').disabled=false; }
+});
+$('#pcancel').addEventListener('click',()=>{ $('#pinbox').hidden=true; pendingBtn=null; });
+/* Excel: one sheet per tehsil plus a summary */
+function loadXlsx(){ return window.XLSX?Promise.resolve():new Promise((res,rej)=>{ const urls=['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'];
+  const next=()=>{ const u=urls.shift(); if(!u) return rej(new Error('The Excel maker could not load')); const s=document.createElement('script'); s.src=u; s.onload=()=>res(); s.onerror=()=>{ s.remove(); next(); }; document.head.appendChild(s); }; next(); }); }
+$('#dl').addEventListener('click',async()=>{
+  if(!D){ toast('Choose a tehsil first'); return; }
+  try{ await loadXlsx(); }catch(e){ toast(e.message); return; }
+  const V=villagesOf(), wb=XLSX.utils.book_new(), tehs=[...new Set(V.map(v=>v.tehsil))];
+  const sum=[['Tehsil','Village','Response','Khasras requested','Unfreezed','Still to unfreeze']];
+  V.forEach(v=>{ const u=v.req.filter(r=>r.status==='Unfreezed').length; sum.push([v.tehsil,v.village,v.state==='req'?'Requested':v.state==='nil'?'Nil':'Not responded',v.req.length,u,v.req.length-u]); });
+  const ws=XLSX.utils.aoa_to_sheet(sum); ws['!cols']=[{wch:14},{wch:26},{wch:15},{wch:18},{wch:11},{wch:17}]; XLSX.utils.book_append_sheet(wb,ws,'Summary');
+  tehs.forEach(t=>{ const a=[['S.No.','Village','Khewat','Khata','Khasra','Owner','Submitted by','Submitted on','Status','Unfreezed on']]; let n=0;
+    V.filter(v=>v.tehsil===t).forEach(v=>{ if(v.state==='nil') a.push([++n,v.village,'','','Nil','','','',dt(v.nil.at),'']);
+      v.req.forEach(r=>a.push([++n,v.village,r.khewat,r.khata,r.khasra,r.owner,r.by,dt(r.at),r.status,r.status==='Unfreezed'?dt(r.unf_at):''])); });
+    const s=XLSX.utils.aoa_to_sheet(a); s['!cols']=[{wch:6},{wch:24},{wch:9},{wch:9},{wch:12},{wch:34},{wch:16},{wch:13},{wch:11},{wch:13}];
+    XLSX.utils.book_append_sheet(wb,s,t.slice(0,31)); });
+  XLSX.writeFile(wb,`unfreeze_requests_${(D.t==='all'?'all_tehsils':D.t).toLowerCase().replace(/[^a-z0-9]+/g,'_')}_${new Date().toISOString().slice(0,10)}.xlsx`);
+});
+(async()=>{
+  if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(APPS_SCRIPT_URL)){ $('#out').innerHTML='<div class="msg">The portal link is not set in this page.</div>'; return; }
+  try{ const j=await call('unfTehsil',{tehsil:'__none__'}); $('#teh').innerHTML='<option value="">Choose tehsil…</option><option value="all">All tehsils</option>'+(j.tehsils||[]).map(t=>`<option>${esc(t)}</option>`).join(''); }
+  catch(e){ $('#out').innerHTML=`<div class="msg">${esc(e.message)}</div>`; return; }
+  let keep=''; try{ keep=localStorage.getItem('unfTeh')||''; }catch(e){}
+  const q=new URLSearchParams(location.search).get('tehsil')||keep;
+  if(q&&[...$('#teh').options].some(o=>o.value===q)){ $('#teh').value=q; load(); }
+})();
+</script>
+</body>
+</html>
